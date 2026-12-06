@@ -134,3 +134,47 @@ Playwright against the owner's dev server (:5173). All passed, no uncaught error
 - Markdown preview (GFM table, task list, autolink); English ⇄ Arabic RTL; 3 themes; dark mode; blur toggles; map search (zoom 7 → 13); React Fast Refresh (edit reverted).
 
 Pre-existing behaviour (same on the v34 build, not regressions): Employees search can't find names (the Employee column is a template without a `field`); dark-mode toggle needs two clicks the first time (it starts in "system" and the toggle only checks for "light"); the phone menu stays open after navigating; a GIF preload warning on phone widths.
+
+## Full upgrade pass — 2026-12-06
+
+Baseline on `main` (950ac50), Node 24.21.0, pnpm 10.33.0.
+
+- `pnpm audit`: 4 moderate (`cldr-data → glob@10.5.0 → minimatch@9.0.9`) → **0** after the scoped override `glob@10: ^14.0.7` (glob 14 pulls minimatch 11.0.10; `cldr-data` only uses `glob` in its install script).
+- `pnpm outdated`: everything at latest except the 12 Syncfusion packages (held at 23.2.x, see below).
+- verify: install PASS · typecheck SKIPPED · lint PASS (0 errors; 1028 eslint / 170 stylelint warnings, unchanged from the 2026-10-22 post-campaign baseline) · test SKIPPED · build PASS.
+- E2E (Playwright 1.63 + Chromium 1243, production build via `vite preview`, 1440px and 390px): **20/20 passed** — 12 routes with no console/page errors or failed local requests, no Syncfusion license banner, client-side sidebar nav, Orders sort + paging, Editor GFM table/bold/code preview, dark mode + theme switch, EN⇄AR RTL, map render + OSM geosearch (2 suggestions, zoom 7→11, marker 20→21), mobile no horizontal overflow on all 12 routes, drawer open → navigate → close.
+
+Upgraded (old → new):
+| Package | Old | New |
+|---|---|---|
+| marked | 18.1.1 | 18.4.0 |
+| react-helmet-async | 3.0.0 | 3.2.0 |
+| react-router | 8.5.0 | 8.5.3 |
+| leaflet-geosearch | 4.4.0 | 5.4.0 |
+| cldr-data | 36.0.4 | 36.0.5 |
+| @emotion/react / @emotion/styled | 11.11.1 / 11.11.0 | 11.14.0 / 11.14.1 |
+| @fontsource/inter | 5.0.15 | 5.3.0 |
+| @types/react | 19.3.0 | 19.3.3 |
+| @vitejs/plugin-react | 6.1.2 | 6.3.1 |
+| vite | 8.3.5 | 8.4.1 |
+| eslint | 10.13.0 | 10.16.0 |
+| eslint-plugin-unicorn | 78.0.0 | 80.0.0 |
+| eslint-config-prettier | 10.1.8 | 10.1.9 |
+| eslint-plugin-react-refresh | 0.5.7 | 0.5.8 |
+| eslint-plugin-security | 4.2.0 | 4.2.1 |
+| eslint-plugin-sonarjs | 4.2.2 | 4.2.3 |
+| globals | 17.13.0 | 17.15.0 |
+| postcss-html | 2.0.0 | 2.0.1 |
+| postcss-preset-env | 11.6.1 | 11.6.3 |
+| sass | 1.106.0 (pin) | 1.108.2 (pin) |
+| stylelint | 17.16.0 | 18.2.0 |
+| stylelint-config-standard | 40.0.0 | 41.1.0 |
+| stylelint-config-standard-scss | 17.0.0 | 18.0.0 |
+| stylelint-high-performance-animation | 2.0.0 | 2.1.0 |
+| stylelint-order | (transitive 6.0.4) | 9.0.0 (explicit peer for stylelint 18) |
+
+Code/config changes: none. `stylelint-order` added as a devDependency because stylelint 18 needs 9.x (6.x peers cap at 16). `@mui/joy` pinned exactly at 5.0.0-beta.52 and the previously malformed `@syncfusion/ej2` range normalised by `pnpm update`.
+
+Held back: **Syncfusion 23.2.x → 35.2.x** — still blocked by the license key. The v23 key in `.env` (and the `SYNCFUSION_LICENSE_KEY` secret) only validates on v23; v35 shows the "key and package versions do not match" banner on every page. Upgrade once a v35 Community License key is in `.env` and the repo secret.
+
+Not verified: React Fast Refresh / HMR (dev-only; E2E ran against the production build). Syncfusion v35 runtime (blocked on the key).
